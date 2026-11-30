@@ -3,6 +3,7 @@ import json
 import os
 import unittest
 from decimal import Decimal
+from urllib.error import HTTPError
 from unittest.mock import patch
 
 os.environ["OA_MCP_TOKEN"] = ""
@@ -75,6 +76,28 @@ class AdapterTests(unittest.TestCase):
         expected = dict(skill["rules"])
         skill["rules"].clear()
         self.assertEqual(oa.get_skill(slug)["rules"], expected)
+
+
+
+    def test_rejects_unsolicited_or_malformed_responses(self):
+        cases = [
+            ({"id": 2}, ValueError, "request ID does not match"),
+            ({"error": {"code": -32603}}, RuntimeError, "MCP returned an error"),
+            ({"result": {"isError": "false"}}, ValueError, "isError must be a Boolean"),
+            ({"result": {"content": [{"type": "text", "text": "[]"}]}}, ValueError,
+             "get_skill must return an object"),
+        ]
+        for fields, error, message in cases:
+            response = {"jsonrpc": "2.0", "id": 1, **fields}
+            with self.subTest(response=response), self.assertRaisesRegex(error, message):
+                self.call(json.dumps(response))
+
+    def test_reports_http_error_status(self):
+        client = OAClient(token="synthetic-test-token", url="https://example.invalid")
+        error = HTTPError(client.url, 503, "Unavailable", None, None)
+        with patch("urllib.request.urlopen", side_effect=error):
+            with self.assertRaisesRegex(RuntimeError, "OA MCP HTTP 503"):
+                client.start("example", "US")
 
 
 if __name__ == "__main__":
