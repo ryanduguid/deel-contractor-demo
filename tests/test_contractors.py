@@ -88,6 +88,18 @@ class ContractorTests(unittest.TestCase):
         review = {row["category"] for row in result["findings"] if row["status"] == "review"}
         self.assertEqual(review, {"documentation", "services", "relationship"})
 
+    def test_unknown_foreign_service_location_is_incomplete(self):
+        result = self.result(us_person=False, services_in_us=None)
+        service = next(finding for finding in result["findings"] if finding["category"] == "services")
+        self.assertEqual(service["status"], "incomplete")
+        self.assertFalse(result["complete"])
+
+    def test_text_fields_and_payment_precision_are_checked(self):
+        for fields, diagnostic in (({"name": 42}, "name must be text"),
+                                   ({"ytd_paid": "1.001"}, "at most two decimal places")):
+            with self.subTest(fields=fields), self.assertRaisesRegex(ValueError, diagnostic):
+                self.result(**fields)
+
     def test_blank_form_does_not_count_as_documentation(self):
         result = self.result(us_person=False, form_on_file="   ")
         finding = next(row for row in result["findings"] if row["category"] == "documentation")
