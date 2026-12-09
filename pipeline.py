@@ -8,7 +8,7 @@ import textwrap
 
 import deel_client
 import contractor_check
-from oa_client import OAClient
+from oa_client import OAClient, format_trust
 from reporting import configure_output, safe_text
 
 
@@ -35,8 +35,7 @@ def run(source: str, oa: OAClient) -> bool:
         print(f"\n🌍  {safe_text(facts['name'])} · {person} · {safe_text(facts['country'] or 'unknown country')}")
         print(f"    {facts['payment_year'] or 'unknown year'} payments: {amount} "
               f"{safe_text(facts['currency'] or '(currency unknown)')} · reported form: {safe_text(facts['form_on_file'] or 'none')}")
-        trust = ("unverified sample rules" if verdict["provenance"] == "sample"
-                 else "provider metadata; not independently verified")
+        trust = safe_text(format_trust(skill, live=oa.live))
         print(f"    OpenAccountants → {safe_text(verdict.get('oa_skill_name') or 'contractor rules')} ({trust})")
         print(f"    {safe_text(verdict['headline'])}")
         for error in facts["input_errors"]:

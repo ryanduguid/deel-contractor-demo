@@ -60,9 +60,9 @@ these inclusive thresholds:
 | 2026 | US$2,000 or more |
 
 The [IRS information-return guidance](https://www.irs.gov/businesses/small-businesses-self-employed/am-i-required-to-file-a-form-1099-or-other-information-return)
-and [26 USC 6041](https://uscode.house.gov/view.xhtml?req=granuleid:USC-prelim-title26-section6041&num=0&edition=prelim)
+and [26 USC 6041](https://uscode.house.gov/us/usc/t26/s6041/)
 support the change for payments after 31 December 2025. Sources were checked
-on 26 September 2026. Later years remain unsupported because indexed thresholds
+on 10 December 2026. Later years remain unsupported because indexed thresholds
 must be verified for the relevant year.
 
 Meeting an amount threshold alone does not establish a filing duty. The input
@@ -100,8 +100,9 @@ calls never fall back to bundled examples.
 Only the `contractor-payment-screen-v1` rules in `oa_client.py` supply supported
 payment thresholds. Incompatible rules leave the amount screen incomplete
 without hiding documentation, service-location or relationship findings.
-Provider tier, verifier and source metadata remain reported information, not
-independent attestation.
+Bundled rules are unverified samples. In live mode the report names an
+accountant only when the provider marks the skill as approved and supplies a
+name. This describes the skill. Review each result separately.
 
 JSON inputs and provider responses reject duplicate object properties and
 non-standard numeric constants instead of silently choosing a value.

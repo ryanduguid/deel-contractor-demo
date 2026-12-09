@@ -45,6 +45,7 @@ class OAClient:
     def get_skill(self, slug: str) -> dict:
         if not self.live:
             result = deepcopy(_MOCK_SKILL.get(slug, _MOCK_SKILL["_DEFAULT"]))
+            result["approval"] = {"status": "sample_fixture", "accountant": None}
         else:
             result = self._call("get_skill", {"slug": slug})
         if not isinstance(result, dict):
@@ -89,6 +90,23 @@ class OAClient:
         if content[0].get("type") != "text" or not isinstance(content[0].get("text"), str):
             raise ValueError("OA MCP content must contain a text string")
         return _decode(content[0]["text"])
+
+
+def format_trust(meta: dict, *, live: bool) -> str:
+    """Describe the source of the rules and any named approval the provider reports."""
+    if not meta:
+        return "no skill returned"
+    if not live:
+        return "unverified sample rules"
+    tier = meta.get("tier")
+    prefix = f"tier {tier}, " if type(tier) is int else ""
+    approval = meta.get("approval")
+    if isinstance(approval, dict) and approval.get("status") == "approved":
+        accountant = approval.get("accountant")
+        name = accountant.get("name") if isinstance(accountant, dict) else None
+        if isinstance(name, str) and name.strip():
+            return f"{prefix}provider reports skill approved by {name.strip()}"
+    return f"{prefix}no named skill approval reported"
 
 
 # Bundled illustrative rules have no professional attestation.
