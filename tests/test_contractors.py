@@ -49,7 +49,12 @@ class ContractorTests(unittest.TestCase):
         records = deel_client.extract(str(path))
         self.assertTrue(records)
         for raw in records:
-            self.assertEqual(deel_client.normalize(raw)["payment_year"], 2026)
+            contractor = deel_client.normalize(raw)
+            self.assertEqual(contractor["payment_year"], 2026)
+            result = contractor_check.check(contractor, self.skill)
+            self.assertEqual(result["threshold"], 2000 if contractor["us_person"] else None)
+            amount = next(row for row in result["findings"] if row["category"] == "amount")
+            self.assertNotEqual(amount["status"], "incomplete")
 
     def test_low_payment_does_not_invent_a_form_or_filing(self):
         result = self.result(ytd_paid="500")
@@ -93,6 +98,12 @@ class ContractorTests(unittest.TestCase):
 
     def test_country_does_not_override_us_person_status(self):
         self.assertIs(self.result(country="CA")["amount_threshold_met"], True)
+
+    def test_undated_threshold_cannot_decide_a_2026_payment(self):
+        self.skill["rules"] = {"form_1099_threshold": 600}
+        result = self.result(ytd_paid="1000", form_on_file="W-9")
+        self.assertIsNone(result["amount_threshold_met"])
+        self.assertFalse(result["complete"])
 
     def test_unsupported_payment_rules_do_not_hide_other_findings(self):
         self.skill["rules"] = {}
