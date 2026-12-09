@@ -38,6 +38,19 @@ class ContractorTests(unittest.TestCase):
             with self.subTest(year=year, paid=paid):
                 self.assertIs(self.result(payment_year=year, ytd_paid=paid)["amount_threshold_met"], met)
 
+    def test_documentation_and_amount_are_separate(self):
+        below = self.result(ytd_paid="1000", form_on_file=None)
+        self.assertFalse(below["amount_threshold_met"])
+        self.assertIn("No W-9 reported", below["detail"])
+        self.assertTrue(self.result(form_on_file="W-9")["amount_threshold_met"])
+
+    def test_bundled_payments_use_the_2026_screen(self):
+        path = Path(__file__).resolve().parents[1] / "samples/contractors.json"
+        records = deel_client.extract(str(path))
+        self.assertTrue(records)
+        for raw in records:
+            self.assertEqual(deel_client.normalize(raw)["payment_year"], 2026)
+
     def test_low_payment_does_not_invent_a_form_or_filing(self):
         result = self.result(ytd_paid="500")
         text = result["headline"] + " " + result["detail"]
